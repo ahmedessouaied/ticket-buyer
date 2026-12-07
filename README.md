@@ -170,6 +170,35 @@ Use it on a real drop:
 Park attaches to the tab you already have open. It does not open a new one and does not reload, so your
 queue position is kept. `PARK_DEADLINE_MIN` (default 120) caps how long it waits.
 
+### What park prints, and what it means
+
+Park logs every step with a timestamp, so you can follow it and see where it stops.
+
+| Line | Meaning |
+| --- | --- |
+| `config ...: mode=park target=... budget=...` | It read your config. Check the budget and target here. |
+| `connecting to Chrome on 127.0.0.1:9222 ...` | Trying the debug port. |
+| `ERROR cannot reach Chrome on port ...` | Chrome is not on that port. Fix the port or restart Chrome with it. Exit code 4. |
+| `ERROR no open tab matches...` | No `shotgun.live` tab is open in that window. Open one. Exit code 5. |
+| `attached to tab ...` | It found your tab and connected. |
+| `phase -> armed / warming` | Startup phases. |
+| `watcher armed` | The script is installed. |
+| `the watcher booted in the page` | The script is running on the current page. |
+| `phase -> watching` | It is now waiting for the sale. |
+| `page: N cards, M live, cheapest ...` | Current state, printed when it changes. More cards means the page is loading. |
+| `heartbeat: watching, Ns left` | Every 30 s, so you know it is alive. |
+| `CLICKED "..." 45.00 EUR` | It added a ticket to your basket. |
+| `TICKET IN BASKET` banner | Go pay now. |
+| `REFUSED: ...` | It saw tickets but would not click (over budget, price tie, moved). The reason is printed. |
+| `TIMEOUT ...` | The wait window ended with no ticket. Chrome stays open. |
+
+Add `--verbose` to log every 250 ms cycle instead of only when the page changes:
+`npm run park -- ticket.config.json --verbose`.
+
+Exit codes. `0` means it finished (parked or timed out). `2` means the config is not `park` mode.
+`4` means the port is unreachable. `5` means no matching tab. Any other number is a crash; the
+`FATAL ...` line says why.
+
 The local check for park mode, with no real site, is the same idea on a stub page. It ends in `parked`
 and leaves Chrome running.
 
