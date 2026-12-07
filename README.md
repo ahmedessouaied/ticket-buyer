@@ -6,9 +6,10 @@ never types a password, never stores a card, and never calls the Stripe API.
 
 See [architecture.md](architecture.md) for the design and the evidence behind it.
 
-> **Read this first.** This build only runs in `rehearse` mode. Live mode is rejected at config load.
-> A rehearsal takes the whole flow up to the payment fence and never clicks Pay. You cannot be charged
-> by anything in this repository as it ships.
+> **Read this first.** This build has no live payment. `rehearse` and `park` are the modes. A rehearsal
+> stops at the payment fence. Park mode adds the cheapest ticket to your basket and leaves Chrome open
+> so you pay by hand. Nothing in this repository clicks Pay or touches your card, so it cannot charge
+> you.
 
 ## What it does
 
@@ -30,6 +31,11 @@ shotgun event page (real Chrome tab)
 It picks a ticket two ways. `target: { "k": "label", "label": "..." }` buys that exact tier.
 `target: { "k": "cheapest" }` buys the lowest priced tier that is not sold out and is within
 `maxTotalMinor`. On a price tie it stops instead of guessing.
+
+Two things you can do with it. **Rehearse** runs the whole flow on a local page and stops at the
+fence, so you see it work with zero risk. **Park** (section 5) keeps your seat in a real waiting room,
+adds the cheapest ticket to your basket when the sale opens, and leaves it to you to pay. Payment is
+always yours.
 
 ## Requirements
 
@@ -104,21 +110,21 @@ prices at all, so cheapest mode has nothing to pick.
 
 ## 4. About the card (read before a live run)
 
-The bot never sees, stores, or types your card. It selects a card that is **already saved in Stripe**
-under your Shotgun account, inside the checkout page, during a run.
+The bot never sees, stores, or types your card. When you pay, you select a card that is **already saved
+in Stripe** under your Shotgun account, inside the checkout page, and you confirm Pay yourself.
 
 There is no "add my card to the Chrome profile" step. Card entry happens inside Stripe's iframe on the
-checkout page, and this build never reaches that page in a real run. When live mode exists, the flow
-is: your saved Stripe card is selected on checkout, and you confirm Pay. A bank 3D Secure challenge
-needs a human within the hold window, and the bot stops in `needsHuman` if nobody answers.
+checkout page, and this build never reaches that page on its own. Park mode stops once the ticket is in
+your basket. You open checkout and pay by hand. A bank 3D Secure challenge needs you within the hold
+window, and only you can answer it.
 
-To prepare for a future live run:
+To prepare for a drop:
 
 1. Save a card to your Shotgun/Stripe account through a normal, manual checkout once.
 2. Warm the card on this profile by completing one small real purchase in the same profile, so your
    issuer is likelier to grant a frictionless 3D Secure exemption later.
 
-None of this matters for the rehearsals below. A rehearsal never reaches payment.
+None of this matters for a rehearsal, which never reaches payment.
 
 ## 5. Park in a waiting room (the drop-day mode)
 
