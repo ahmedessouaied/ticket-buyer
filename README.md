@@ -82,14 +82,17 @@ Then edit `ticket.config.json`. Every field:
 `C:/Users/you/AppData/Local/ticket-buyer-profile` on Windows. That directory holds your live login
 cookies and must never be committed or shared.
 
-## 3. Log in to Shotgun in that profile (by hand, once)
+## 3. Open Chrome on that profile (with the debug port)
 
-The bot does not log in. You do, by hand, in the dedicated profile. Chrome then keeps the session.
+The bot does not log in and does not launch Chrome for park mode. You open Chrome yourself, on the
+dedicated profile, **with the debug port**. Chrome then keeps the session and park can attach to this
+window.
 
-On Windows, start Chrome on that profile once:
+On Windows, start Chrome like this:
 
 ```sh
 "C:/Program Files/Google/Chrome/Application/chrome.exe" ^
+  --remote-debugging-port=9222 ^
   --user-data-dir="C:/Users/you/AppData/Local/ticket-buyer-profile" ^
   https://shotgun.live
 ```
@@ -98,15 +101,21 @@ On macOS:
 
 ```sh
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --remote-debugging-port=9222 \
   --user-data-dir="$HOME/ticket-buyer-profile" \
   https://shotgun.live
 ```
 
-In that window, log in to Shotgun normally. Open your event page and confirm you are signed in. Close
-the window when done. Do not use your everyday Chrome profile, because the bot launches its own.
+In that window, log in to Shotgun normally. Open your event page and confirm you are signed in. Leave
+the window open, because park attaches to this same window. Do not use your everyday Chrome profile,
+and do not open the same profile twice, because Chrome refuses one profile in two windows.
 
-If you skip this step the bot sees the public, logged-out page. On a sold-out event that page shows no
-prices at all, so cheapest mode has nothing to pick.
+The `--remote-debugging-port=9222` part is what lets park talk to this tab. Without it, Chrome opens
+normally and `npm run park` fails with `ECONNREFUSED`. The `port` in your config must match this
+number.
+
+If you skip the login, the bot sees the public, logged-out page. On a sold-out event that page shows
+no prices at all, so cheapest mode has nothing to pick.
 
 ## 4. About the card (read before a live run)
 
@@ -134,14 +143,10 @@ reloads, and never closes the tab.
 
 Use it on a real drop:
 
-1. Start Chrome on your dedicated profile with the debug port, on the event page:
-   ```sh
-   "C:/Program Files/Google/Chrome/Application/chrome.exe" ^
-     --remote-debugging-port=9222 ^
-     --user-data-dir="C:/Users/you/AppData/Local/ticket-buyer-profile" ^
-     "https://shotgun.live/en/events/your-event"
-   ```
-   Log in if needed and get into the waiting room as normal.
+1. Open Chrome with the debug port on your dedicated profile, on the event page. Use the command from
+   section 3, but swap the URL for your event, for example
+   `"https://shotgun.live/en/events/your-event"`. Log in if needed and get into the waiting room. Leave
+   that window open.
 2. Set `mode` to `"park"` in your config, and set `maxTotalMinor` to your hard budget.
 3. In another terminal:
    ```sh
