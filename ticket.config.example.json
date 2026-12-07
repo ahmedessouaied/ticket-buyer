@@ -1,14 +1,14 @@
 {
-  "mode": "rehearse",
-  "eventUrl": "https://shotgun.live/events/your-event",
+  "mode": "park",
+  "eventUrl": "https://shotgun.live/en/events/your-event",
   "eventId": "your-event",
   "target": { "k": "cheapest" },
   "maxTotalMinor": 6000,
   "accessCode": null,
   "paymentMethodId": "pm_from_your_stripe_saved_card",
-  "openAt": null,
+  "openAt": "2026-12-08T12:00:00+01:00",
   "chromePath": null,
-  "profileDir": "C:/Users/you/AppData/Local/ticket-buyer-profile",
+  "profileDir": "C:/Users/LENOVO/AppData/Local/ticket-buyer-profile",
   "outDir": "out",
   "port": 9222
 }
