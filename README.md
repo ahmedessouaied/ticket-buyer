@@ -88,14 +88,25 @@ The bot does not log in and does not launch Chrome for park mode. You open Chrom
 dedicated profile, **with the debug port**. Chrome then keeps the session and park can attach to this
 window.
 
-On Windows, start Chrome like this:
+On Windows, start Chrome like this. Use the block that matches your shell.
 
-```sh
+cmd.exe (note the `^` line breaks):
+
+```bat
 "C:/Program Files/Google/Chrome/Application/chrome.exe" ^
   --remote-debugging-port=9222 ^
   --user-data-dir="C:/Users/you/AppData/Local/ticket-buyer-profile" ^
   https://shotgun.live
 ```
+
+Git Bash or PowerShell (one line, no carets):
+
+```sh
+"/c/Program Files/Google/Chrome/Application/chrome.exe" --remote-debugging-port=9222 --user-data-dir="C:/Users/you/AppData/Local/ticket-buyer-profile" https://shotgun.live
+```
+
+In Git Bash the `^` is not a line continuation. It splits the command and you get
+`--remote-debugging-port=9222: command not found`. Use the one-line form above.
 
 On macOS:
 
