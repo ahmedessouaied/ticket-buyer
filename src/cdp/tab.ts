@@ -22,6 +22,13 @@ export class Tab {
     return Tab.attach(cdp, targetId);
   }
 
+  static async attachExisting(cdp: Cdp, match: (url: string) => boolean): Promise<Tab> {
+    const { targetInfos } = await cdp.send<{ targetInfos: { targetId: string; type: string; url: string }[] }>('Target.getTargets');
+    const hit = targetInfos.find((t) => t.type === 'page' && match(t.url));
+    if (hit === undefined) throw new Error('no open tab matches; open the event page in the profile first');
+    return Tab.attach(cdp, hit.targetId);
+  }
+
   private static async attach(cdp: Cdp, targetId: string): Promise<Tab> {
     const { sessionId } = await cdp.send<{ sessionId: string }>('Target.attachToTarget', { targetId, flatten: true });
     const tab = new Tab(cdp, targetId, sessionId);

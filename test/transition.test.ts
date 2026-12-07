@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { claimForDispatch, draftFence } from '../src/core/fence.ts';
+import { isTerminal } from '../src/core/states.ts';
 import { transition } from '../src/core/transition.ts';
 import type { Durable, Plan, RunMode } from '../src/model/domain.ts';
 import { attemptId, eur, eventId, iso } from '../src/model/primitives.ts';
@@ -69,4 +70,24 @@ test('a timed out challenge ends in needsHuman, not expired', () => {
   if (r.k !== 'ok') throw new Error('challengeCleared refused');
   assert.equal(r.next.k, 'needsHuman');
   if (r.next.k === 'needsHuman') assert.equal(r.next.blocker.k, 'challengeTimedOut');
+});
+
+test('cartAdded from selecting reaches parked', () => {
+  const selecting: Durable = { k: 'selecting', plan, offer: { label: 'Early Bird', unitPrice: eur(2500), remaining: null, soldOut: false, box: { x: 0, y: 0, w: 1, h: 1 }, asOf: at } };
+  const r = transition(selecting, { t: 'cartAdded', offer: selecting.offer }, new Date(at));
+  assert.equal(r.k, 'ok');
+  if (r.k !== 'ok') return;
+  assert.equal(r.next.k, 'parked');
+});
+
+test('cartAdded from watching is refused', () => {
+  const watching: Durable = { k: 'watching', plan, lastProbeAt: at };
+  const r = transition(watching, { t: 'cartAdded', offer: { label: 'Early Bird', unitPrice: eur(2500), remaining: null, soldOut: false, box: { x: 0, y: 0, w: 1, h: 1 }, asOf: at } }, new Date(at));
+  assert.equal(r.k, 'refused');
+});
+
+test('parked is terminal', () => {
+  const parked: Durable = { k: 'parked', plan, offer: { label: 'Early Bird', unitPrice: eur(2500), remaining: null, soldOut: false, box: { x: 0, y: 0, w: 1, h: 1 }, asOf: at }, clickedAt: at };
+  assert.equal(isTerminal(parked), true);
+  assert.equal(transition(parked, { t: 'soldOut' }, new Date(at)).k, 'refused');
 });

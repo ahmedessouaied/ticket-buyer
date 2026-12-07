@@ -10,6 +10,7 @@
     "start": "node src/supervisor.ts",
     "capture": "node tools/capture.ts",
     "rehearse": "node tools/rehearse.ts",
+    "park": "node tools/park.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --test"
   },

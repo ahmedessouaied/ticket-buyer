@@ -17,6 +17,7 @@ export type Trigger =
   | { readonly t: 'queueSeen' }
   | { readonly t: 'queueDrained' }
   | { readonly t: 'offerMatched'; readonly offer: Offer }
+  | { readonly t: 'cartAdded'; readonly offer: Offer }
   | { readonly t: 'targetAmbiguous'; readonly candidates: readonly Offer[] }
   | { readonly t: 'cartVisible'; readonly hold: Hold }
   | { readonly t: 'holdLapsed' }
@@ -60,6 +61,10 @@ export function transition(phase: Durable, trig: Trigger, at: Date): Step {
     case 'offerMatched':
       if (phase.k !== 'watching') return no(`offerMatched from ${phase.k}`);
       return yes({ k: 'selecting', plan: phase.plan, offer: trig.offer });
+
+    case 'cartAdded':
+      if (phase.k !== 'selecting') return no(`cartAdded from ${phase.k}`);
+      return yes({ k: 'parked', plan: phase.plan, offer: trig.offer, clickedAt: iso(at) });
 
     case 'targetAmbiguous':
       return yes({ k: 'needsHuman', blocker: { k: 'ambiguousTarget', candidates: trig.candidates }, evidence: [] });

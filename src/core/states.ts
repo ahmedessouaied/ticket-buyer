@@ -6,6 +6,7 @@ export const TERMINAL: ReadonlySet<Durable['k']> = new Set<Durable['k']>([
   'declined',
   'expired',
   'rehearsed',
+  'parked',
   'missed',
   'abandoned',
 ] satisfies Durable['k'][]);
@@ -29,6 +30,7 @@ export function planOf(d: Durable): Plan | null {
     case 'reserving':
     case 'reserved':
     case 'paying':
+    case 'parked':
       return d.plan;
     default:
       return null;

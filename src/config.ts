@@ -62,9 +62,9 @@ export function parseConfig(raw: Raw): Config {
     return typeof v === 'string' && v.length > 0 ? v : null;
   };
   const mode = raw.mode;
-  if (mode !== 'live' && mode !== 'rehearse') throw new Error("config.mode must be 'live' or 'rehearse'");
+  if (mode !== 'live' && mode !== 'rehearse' && mode !== 'park') throw new Error("config.mode must be 'rehearse', 'park' or 'live'");
   if (mode === 'live') {
-    throw new Error('live mode is disabled in this build. every run is rehearse and never dispatches a click.');
+    throw new Error('live mode is disabled in this build. every run is rehearse, park or nothing; nothing dispatches a pay click.');
   }
   const maxTotalMinor = raw.maxTotalMinor;
   if (typeof maxTotalMinor !== 'number' || !Number.isSafeInteger(maxTotalMinor) || maxTotalMinor <= 0) {

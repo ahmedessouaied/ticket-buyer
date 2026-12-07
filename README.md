@@ -120,7 +120,38 @@ To prepare for a future live run:
 
 None of this matters for the rehearsals below. A rehearsal never reaches payment.
 
-## 5. Run a rehearsal
+## 5. Park in a waiting room (the drop-day mode)
+
+Park mode waits with you in the waiting room, adds the cheapest buyable ticket to your basket when the
+sale opens, then stops and leaves Chrome open so you finish payment by hand. It never pays, never
+reloads, and never closes the tab.
+
+Use it on a real drop:
+
+1. Start Chrome on your dedicated profile with the debug port, on the event page:
+   ```sh
+   "C:/Program Files/Google/Chrome/Application/chrome.exe" ^
+     --remote-debugging-port=9222 ^
+     --user-data-dir="C:/Users/you/AppData/Local/ticket-buyer-profile" ^
+     "https://shotgun.live/en/events/your-event"
+   ```
+   Log in if needed and get into the waiting room as normal.
+2. Set `mode` to `"park"` in your config, and set `maxTotalMinor` to your hard budget.
+3. In another terminal:
+   ```sh
+   npm run park -- ticket.config.json
+   ```
+4. Leave it. When the sale opens it clicks the cheapest live tier into your basket and prints
+   `TICKET IN BASKET`. Go to the Chrome window and complete payment inside the hold window (10 minutes
+   on most drops).
+
+Park attaches to the tab you already have open. It does not open a new one and does not reload, so your
+queue position is kept. `PARK_DEADLINE_MIN` (default 120) caps how long it waits.
+
+The local check for park mode, with no real site, is the same idea on a stub page. It ends in `parked`
+and leaves Chrome running.
+
+## 6. Run a rehearsal
 
 Run it end to end on a local page you control, so you see a full pass with no real site:
 
@@ -131,7 +162,7 @@ npm run rehearse
 It starts a local event page, launches Chrome on a temporary profile, runs the supervisor through the
 state machine, and prints the final phase. A pass ends in `rehearsed`. It never clicks Pay.
 
-## 6. Capture the real event's tiers
+## 7. Capture the real event's tiers
 
 Before pointing the bot at a real event, record what the page shows, so you can pick an exact label
 or confirm cheapest mode sees the tiers:
@@ -144,7 +175,7 @@ It opens the event in your logged-in profile, lists priced candidates with their
 `capture.json` and `capture.png` to `outDir`. Read the candidates, then set `target` in your config.
 For a sold-out event it will report zero priced candidates, which is correct.
 
-## 7. Dry run the real event
+## 8. Dry run the real event
 
 ```sh
 npm start -- ticket.config.json --dry-run
@@ -153,7 +184,7 @@ npm start -- ticket.config.json --dry-run
 This prints the attempt id, the resolved target, and the exact Chrome command it would run, without
 launching. Use it to confirm your config parses and points at the right URL and profile.
 
-## 8. Checks
+## 9. Checks
 
 ```sh
 npm test
@@ -165,8 +196,12 @@ Both must pass before you trust a run.
 
 ## Troubleshooting
 
-- **`config.mode must be 'live' or 'rehearse'` or `live mode is disabled`.** Set `mode` to
-  `"rehearse"`. Live is not in this build.
+- **`config.mode must be 'rehearse', 'park' or 'live'` or `live mode is disabled`.** Set `mode` to
+  `"rehearse"` to try the flow safely, or `"park"` for a real waiting room. Live is not in this build.
+- **`park.ts needs config.mode "park"`.** You ran `npm run park` with a config still set to
+  `"rehearse"`. Change `mode` to `"park"`.
+- **`no open tab matches; open the event page in the profile first`.** Park attaches to a tab that is
+  already open. Start Chrome with the debug `port` and the event page open, then run park.
 - **Chrome did not answer on the port.** Another Chrome is using that `port`, or Chrome did not
   start. Close other Chrome windows using the same `--user-data-dir`, or change `port`.
 - **`no config at ticket.config.json`.** You have not copied the example yet, or you passed the wrong

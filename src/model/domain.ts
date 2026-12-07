@@ -100,7 +100,7 @@ export type OpenAt =
   | { readonly k: 'typed'; readonly at: Iso }
   | { readonly k: 'unknown' };
 
-export type RunMode = { readonly k: 'rehearse' } | { readonly k: 'live' };
+export type RunMode = { readonly k: 'rehearse' } | { readonly k: 'park' } | { readonly k: 'live' };
 
 export type Durable =
   | { readonly k: 'setup'; readonly plan: Plan }
@@ -121,6 +121,7 @@ export type Durable =
   | { readonly k: 'declined'; readonly hold: Hold; readonly fence: Extract<Fence, { k: 'failed' }> }
   | { readonly k: 'expired'; readonly hold: Hold }
   | { readonly k: 'rehearsed'; readonly hold: Hold; readonly fence: Extract<Fence, { k: 'draft' }> }
+  | { readonly k: 'parked'; readonly plan: Plan; readonly offer: Offer; readonly clickedAt: Iso }
   | { readonly k: 'missed'; readonly reason: 'soldOut' | 'queueTooLong' }
   | { readonly k: 'abandoned'; readonly at: Iso }
   | { readonly k: 'needsHuman'; readonly blocker: Blocker; readonly evidence: readonly Evidence[] };
