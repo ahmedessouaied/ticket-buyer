@@ -1,0 +1,14 @@
+{
+  "mode": "rehearse",
+  "eventUrl": "https://shotgun.live/events/your-event",
+  "eventId": "your-event",
+  "target": { "k": "cheapest" },
+  "maxTotalMinor": 6000,
+  "accessCode": null,
+  "paymentMethodId": "pm_from_your_stripe_saved_card",
+  "openAt": null,
+  "chromePath": null,
+  "profileDir": "C:/Users/you/AppData/Local/ticket-buyer-profile",
+  "outDir": "out",
+  "port": 9222
+}

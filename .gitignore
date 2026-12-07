@@ -1,0 +1,12 @@
+.bin/node.exe
+node_modules/
+out/
+.tmp/
+*.log
+.env
+ticket.config.local.json
+ticket.config.black-coffee.json
+ticket.config.capture.json
+!ticket.config.example.json
+.DS_Store
+opencode.json

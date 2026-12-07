@@ -1,0 +1,183 @@
+# ticket-buyer
+
+Buys one ticket from your own Shotgun account as fast as the site allows. It drives a real, headed
+Chrome over the DevTools protocol, reads the rendered page, and clicks the ticket you planned for. It
+never types a password, never stores a card, and never calls the Stripe API.
+
+See [architecture.md](architecture.md) for the design and the evidence behind it.
+
+> **Read this first.** This build only runs in `rehearse` mode. Live mode is rejected at config load.
+> A rehearsal takes the whole flow up to the payment fence and never clicks Pay. You cannot be charged
+> by anything in this repository as it ships.
+
+## What it does
+
+```
+shotgun event page (real Chrome tab)
+        │
+        ├─ Storage / cookies   your logged-in Shotgun session, in a dedicated Chrome profile
+        │
+        └─ inject script runs inside the page
+              findCards()   query the DOM for ticket cards
+              readPrice()   text → cents
+              isSoldOut()   text → sold-out flag
+              pick()        label target or cheapest live tier within budget
+              click()       the chosen card, in the same task
+        │
+        └─ Runtime binding → Node supervisor → journal (JSONL)
+```
+
+It picks a ticket two ways. `target: { "k": "label", "label": "..." }` buys that exact tier.
+`target: { "k": "cheapest" }` buys the lowest priced tier that is not sold out and is within
+`maxTotalMinor`. On a price tie it stops instead of guessing.
+
+## Requirements
+
+- Windows, macOS, or Linux with a desktop and Chrome installed.
+- Node.js 26 or newer. Check with `node --version`. The code uses native TypeScript type stripping, so
+  there is no build step and `tsc` is not needed to run it.
+- A Shotgun account you control, and one event URL you want to buy a ticket for.
+
+## 1. Clone and install
+
+```sh
+git clone https://github.com/ahmedessouaied/ticket-buyer.git
+cd ticket-buyer
+npm install
+```
+
+`npm install` installs `typescript` for the typecheck and `ws` for the DevTools client. Nothing else.
+
+## 2. Create your config
+
+```sh
+cp ticket.config.example.json ticket.config.json
+```
+
+Then edit `ticket.config.json`. Every field:
+
+| Field | What to put |
+| --- | --- |
+| `mode` | `"rehearse"`. Live is refused in this build. |
+| `eventUrl` | The full event page URL, e.g. `https://shotgun.live/en/events/your-event`. |
+| `eventId` | Any short string. It names the journal file. |
+| `target` | `{ "k": "cheapest" }` or `{ "k": "label", "label": "Exact tier text" }`. |
+| `cardSelector` | `null` to auto-detect cards, or a CSS selector for the ticket card element. |
+| `maxTotalMinor` | Your hard budget in cents. `6000` means €60. |
+| `accessCode` | A presale access code, or `null`. |
+| `paymentMethodId` | A label only and is not used in this build. Leave the example value. |
+| `openAt` | ISO time the sale opens, or `null`. Used to start warm-up 90 seconds before. |
+| `chromePath` | `null` to auto-find Chrome, or the full path to `chrome.exe`. |
+| `profileDir` | Where the dedicated Chrome profile lives. Keep it outside the repo. |
+| `outDir` | Where journals, screenshots, and captures are written. |
+| `port` | A fixed DevTools port, e.g. `9222`. Never `0`. |
+
+`profileDir` is important. Use a path outside the repository, for example
+`C:/Users/you/AppData/Local/ticket-buyer-profile` on Windows. That directory holds your live login
+cookies and must never be committed or shared.
+
+## 3. Log in to Shotgun in that profile (by hand, once)
+
+The bot does not log in. You do, by hand, in the dedicated profile. Chrome then keeps the session.
+
+On Windows, start Chrome on that profile once:
+
+```sh
+"C:/Program Files/Google/Chrome/Application/chrome.exe" ^
+  --user-data-dir="C:/Users/you/AppData/Local/ticket-buyer-profile" ^
+  https://shotgun.live
+```
+
+On macOS:
+
+```sh
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --user-data-dir="$HOME/ticket-buyer-profile" \
+  https://shotgun.live
+```
+
+In that window, log in to Shotgun normally. Open your event page and confirm you are signed in. Close
+the window when done. Do not use your everyday Chrome profile, because the bot launches its own.
+
+If you skip this step the bot sees the public, logged-out page. On a sold-out event that page shows no
+prices at all, so cheapest mode has nothing to pick.
+
+## 4. About the card (read before a live run)
+
+The bot never sees, stores, or types your card. It selects a card that is **already saved in Stripe**
+under your Shotgun account, inside the checkout page, during a run.
+
+There is no "add my card to the Chrome profile" step. Card entry happens inside Stripe's iframe on the
+checkout page, and this build never reaches that page in a real run. When live mode exists, the flow
+is: your saved Stripe card is selected on checkout, and you confirm Pay. A bank 3D Secure challenge
+needs a human within the hold window, and the bot stops in `needsHuman` if nobody answers.
+
+To prepare for a future live run:
+
+1. Save a card to your Shotgun/Stripe account through a normal, manual checkout once.
+2. Warm the card on this profile by completing one small real purchase in the same profile, so your
+   issuer is likelier to grant a frictionless 3D Secure exemption later.
+
+None of this matters for the rehearsals below. A rehearsal never reaches payment.
+
+## 5. Run a rehearsal
+
+Run it end to end on a local page you control, so you see a full pass with no real site:
+
+```sh
+npm run rehearse
+```
+
+It starts a local event page, launches Chrome on a temporary profile, runs the supervisor through the
+state machine, and prints the final phase. A pass ends in `rehearsed`. It never clicks Pay.
+
+## 6. Capture the real event's tiers
+
+Before pointing the bot at a real event, record what the page shows, so you can pick an exact label
+or confirm cheapest mode sees the tiers:
+
+```sh
+npm run capture -- ticket.config.json
+```
+
+It opens the event in your logged-in profile, lists priced candidates with their selectors, and writes
+`capture.json` and `capture.png` to `outDir`. Read the candidates, then set `target` in your config.
+For a sold-out event it will report zero priced candidates, which is correct.
+
+## 7. Dry run the real event
+
+```sh
+npm start -- ticket.config.json --dry-run
+```
+
+This prints the attempt id, the resolved target, and the exact Chrome command it would run, without
+launching. Use it to confirm your config parses and points at the right URL and profile.
+
+## 8. Checks
+
+```sh
+npm test
+npm run typecheck
+```
+
+`npm test` runs the unit tests. `npm run typecheck` runs the TypeScript checker over `src` and `test`.
+Both must pass before you trust a run.
+
+## Troubleshooting
+
+- **`config.mode must be 'live' or 'rehearse'` or `live mode is disabled`.** Set `mode` to
+  `"rehearse"`. Live is not in this build.
+- **Chrome did not answer on the port.** Another Chrome is using that `port`, or Chrome did not
+  start. Close other Chrome windows using the same `--user-data-dir`, or change `port`.
+- **`no config at ticket.config.json`.** You have not copied the example yet, or you passed the wrong
+  path. The `--` before the path is `npm`'s separator, keep it.
+- **Zero priced candidates on capture.** The event is sold out, or you are logged out. Log in to the
+  profile first.
+- **`sessionLost`.** Your Shotgun session expired. Log in again in the profile by hand. The bot will
+  not type a password.
+
+## What is deliberately not included
+
+No live purchase. No password entry. No card storage. No Stripe API call. No headless mode and no
+automation library, because a genuine headed Chrome is what Shotgun's bot protection expects. See
+section 1.4 of [architecture.md](architecture.md).
